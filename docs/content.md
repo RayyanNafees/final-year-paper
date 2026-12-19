@@ -1,6 +1,6 @@
 # Effect of Background Noise on Model Accuracy
 
-![Test accuracy: noisy vs. without-noise recordings](charts/accuracy_comparison.png)
+![Test accuracy: noisy vs. without-noise recordings](../charts/accuracy_comparison.png)
 
 Each model was trained and tested separately on every dataset case (70 / 15 / 15 split). The
 accuracies below come from each case's held-out test set: 450 samples for OpenSource

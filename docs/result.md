@@ -26,11 +26,11 @@ All seeds are fixed, so every run gives exactly the same numbers.
 | **LSTM** | 100.00% | **96.67%** | 99.33% | **99.67%** |
 | 1D-CNN | 100.00% | **96.67%** | **99.67%** | **99.67%** |
 
-![Accuracy comparison](charts/accuracy_comparison.png)
+![Accuracy comparison](../charts/accuracy_comparison.png)
 
 | OpenSource | Two-Wheeler |
 |---|---|
-| ![OpenSource](charts/figures/accuracy_opensource.png) | ![Two-Wheeler](charts/figures/accuracy_twowheeler.png) |
+| ![OpenSource](../charts/figures/accuracy_opensource.png) | ![Two-Wheeler](../charts/figures/accuracy_twowheeler.png) |
 
 ## 2. All metrics (test set, macro-averaged)
 
@@ -68,8 +68,8 @@ LSTM confusion matrices:
 
 | | Without noise | With noise |
 |---|---|---|
-| OpenSource | ![](charts/figures/confusion/lstm__opensource__clean.png) | ![](charts/figures/confusion/lstm__opensource__noisy.png) |
-| Two-Wheeler | ![](charts/figures/confusion/lstm__twowheeler__clean.png) | ![](charts/figures/confusion/lstm__twowheeler__noisy.png) |
+| OpenSource | ![](../charts/figures/confusion/lstm__opensource__clean.png) | ![](../charts/figures/confusion/lstm__opensource__noisy.png) |
+| Two-Wheeler | ![](../charts/figures/confusion/lstm__twowheeler__clean.png) | ![](../charts/figures/confusion/lstm__twowheeler__noisy.png) |
 
 All 16 single matrices (`<model>__<dataset>__<clean|noisy>.png`) are in `charts/figures/confusion/`. Each model
 also has a 4-panel image in `charts/<model>_confusion_matrices.png` and its loss curves in

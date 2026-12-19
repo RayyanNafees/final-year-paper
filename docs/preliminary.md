@@ -151,23 +151,23 @@ Table 5. Test accuracy of the three models
 | LSTM | 100% | **96.67%** | 99.33% | **99.67%** |
 | 1D-CNN | 100% | **96.67%** | **99.67%** | **99.67%** |
 
-![Fig. 1](charts/accuracy_comparison.png)
+![Fig. 1](../charts/accuracy_comparison.png)
 
 Fig. 1. Test accuracy with and without background noise for the standalone motor (left) and the two-wheeler (right).
 
-![Fig. 2](charts/svm_confusion_matrices.png)
+![Fig. 2](../charts/svm_confusion_matrices.png)
 
 Fig. 2. Confusion matrices of the SVM for the four cases.
 
-![Fig. 3](charts/lstm_confusion_matrices.png)
+![Fig. 3](../charts/lstm_confusion_matrices.png)
 
 Fig. 3. Confusion matrices of the LSTM for the four cases.
 
-![Fig. 4](charts/cnn1d_confusion_matrices.png)
+![Fig. 4](../charts/cnn1d_confusion_matrices.png)
 
 Fig. 4. Confusion matrices of the 1D-CNN for the four cases.
 
-![Fig. 5](charts/lstm_loss_curves.png)
+![Fig. 5](../charts/lstm_loss_curves.png)
 
 Fig. 5. Training and validation loss of the LSTM for the four cases. The dashed line marks the epoch whose weights
 were kept.
