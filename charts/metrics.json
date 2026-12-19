@@ -219,22 +219,22 @@
       "selected_hyperparameters": "gamma=1.0, alpha=0.0001"
     }
   },
-  "ANN (MLP)": {
+  "LSTM": {
     "OpenSource - Noisy": {
       "classes": [
         "Healthy",
         "Faulty",
         "Heavy Load"
       ],
-      "accuracy": 0.96,
-      "precision_macro": 0.9608367504605694,
-      "recall_macro": 0.96,
-      "f1_macro": 0.959971535314001,
+      "accuracy": 0.9666666666666667,
+      "precision_macro": 0.967321425920152,
+      "recall_macro": 0.9666666666666668,
+      "f1_macro": 0.9666485086324776,
       "confusion_matrix": [
         [
-          137,
+          139,
           0,
-          13
+          11
         ],
         [
           0,
@@ -242,13 +242,13 @@
           0
         ],
         [
-          5,
+          4,
           0,
-          145
+          146
         ]
       ],
-      "epochs_trained": 114,
-      "best_epoch": 84,
+      "epochs_trained": 85,
+      "best_epoch": 55,
       "selected_hyperparameters": null
     },
     "OpenSource - Without noise": {
@@ -278,8 +278,8 @@
           150
         ]
       ],
-      "epochs_trained": 145,
-      "best_epoch": 115,
+      "epochs_trained": 65,
+      "best_epoch": 35,
       "selected_hyperparameters": null
     },
     "TwoWheeler - Noisy": {
@@ -301,8 +301,8 @@
           149
         ]
       ],
-      "epochs_trained": 107,
-      "best_epoch": 77,
+      "epochs_trained": 83,
+      "best_epoch": 53,
       "selected_hyperparameters": null
     },
     "TwoWheeler - Without noise": {
@@ -310,22 +310,22 @@
         "Healthy",
         "Faulty"
       ],
-      "accuracy": 0.9966666666666667,
-      "precision_macro": 0.9966887417218543,
-      "recall_macro": 0.9966666666666666,
-      "f1_macro": 0.9966666296292181,
+      "accuracy": 0.9933333333333333,
+      "precision_macro": 0.993421052631579,
+      "recall_macro": 0.9933333333333334,
+      "f1_macro": 0.9933330370238678,
       "confusion_matrix": [
         [
           150,
           0
         ],
         [
-          1,
-          149
+          2,
+          148
         ]
       ],
-      "epochs_trained": 251,
-      "best_epoch": 221,
+      "epochs_trained": 212,
+      "best_epoch": 182,
       "selected_hyperparameters": null
     }
   },

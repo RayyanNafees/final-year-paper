@@ -8,7 +8,7 @@ Four dataset cases are trained and evaluated independently:
 * TwoWheeler, without background noise   -> Healthy / Faulty              (2 classes)
 
 Every case is trained with four models: Logistic/Softmax Regression, SVM (RBF kernel),
-ANN and 1D-CNN. The inputs are the psychoacoustic features (Loudness, Sharpness,
+LSTM and 1D-CNN. The inputs are the psychoacoustic features (Loudness, Sharpness,
 Fluctuation, Roughness), and each row's class label comes from its CSV file name.
 For every model the script writes one loss-curve image and one confusion-matrix image
 to ``outputs/``, each with one panel per dataset case.
@@ -251,22 +251,31 @@ class LinearClassifier(nn.Module):
         return self.linear(x)
 
 
-class ANN(nn.Module):
-    """Fully connected feed-forward network (MLP)."""
+class LSTMClassifier(nn.Module):
+    """LSTM reading the feature vector as a sequence of `n_features` steps, one feature per step.
 
-    def __init__(self, n_features: int, n_classes: int) -> None:
+    Each step's scalar value is first embedded into 8 dimensions, so the LSTM sees which
+    feature it is reading through the step position and the learned embedding. A 2-layer
+    LSTM (hidden size 32) reads Loudness -> Sharpness -> (Fluctuation ->) Roughness, and its
+    last hidden state goes to a small dense head.
+    """
+
+    def __init__(self, n_features: int, n_classes: int, hidden: int = 32) -> None:
         super().__init__()
-        self.net = nn.Sequential(
-            nn.Linear(n_features, 32),
+        self.n_features = n_features
+        self.embed = nn.Linear(1, 8)
+        self.lstm = nn.LSTM(8, hidden, num_layers=2, batch_first=True, dropout=0.1)
+        self.head = nn.Sequential(
+            nn.Linear(hidden, 16),
             nn.ReLU(),
             nn.Dropout(0.1),
-            nn.Linear(32, 16),
-            nn.ReLU(),
             nn.Linear(16, output_dim(n_classes)),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.net(x)
+        seq = self.embed(x.unsqueeze(-1))  # (batch, features) -> (batch, steps, 8)
+        out, _ = self.lstm(seq)
+        return self.head(out[:, -1, :])  # last time step
 
 
 class CNN1D(nn.Module):
@@ -366,9 +375,9 @@ def train_linear(split: Split, device: torch.device) -> tuple[History, IntArray]
     return train_torch(LinearClassifier(split.n_features, split.n_classes), split, device, lr=1e-2)
 
 
-def train_ann(split: Split, device: torch.device) -> tuple[History, IntArray]:
+def train_lstm(split: Split, device: torch.device) -> tuple[History, IntArray]:
     torch.manual_seed(SEED)
-    return train_torch(ANN(split.n_features, split.n_classes), split, device, lr=1e-3)
+    return train_torch(LSTMClassifier(split.n_features, split.n_classes), split, device, lr=3e-3)
 
 
 def train_cnn(split: Split, device: torch.device) -> tuple[History, IntArray]:
@@ -407,7 +416,7 @@ MODELS = [
         "cross-entropy (softmax)",
     ),
     ModelSpec("svm", "SVM (RBF kernel)", train_svm, "hinge loss", "multiclass hinge loss"),
-    ModelSpec("ann", "ANN (MLP)", train_ann, "binary cross-entropy", "cross-entropy"),
+    ModelSpec("lstm", "LSTM", train_lstm, "binary cross-entropy", "cross-entropy"),
     ModelSpec("cnn1d", "1D-CNN", train_cnn, "binary cross-entropy", "cross-entropy"),
 ]
 

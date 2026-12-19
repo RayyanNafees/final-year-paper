@@ -1,55 +1,61 @@
 # Effect of Background Noise on Model Accuracy
 
-![Test accuracy: noisy vs. without-noise recordings](outputs/accuracy_comparison.png)
+![Test accuracy: noisy vs. without-noise recordings](charts/accuracy_comparison.png)
 
 Each model was trained and tested separately on every dataset case (70 / 15 / 15 split). The
 accuracies below come from each case's held-out test set: 450 samples for OpenSource
-(Healthy / Faulty / Heavy Load) and 300 samples for Two-Wheeler (Healthy / Faulty).
+(Healthy / Faulty / Heavy Load) and 300 samples for Two-Wheeler (Healthy / Faulty). The inputs are
+Loudness, Sharpness and Roughness.
 
 ## OpenSource dataset (3 classes: Healthy, Faulty, Heavy Load)
 
 ### SVM (RBF kernel)
 - **Without noise: 100%.** The clean recordings separate perfectly, mainly on Sharpness and Loudness.
-- **With noise: 96.00%,** a drop of 4.0 points. All 18 errors are Healthy 🔄 Heavy Load mix-ups (14 Healthy
-  predicted as Heavy Load, 4 the other way round). Faulty is still detected perfectly.
-- This is the second-best model on noisy data, but its errors lean towards flagging healthy motors as heavily
-  loaded.
+- **With noise: 96.00%,** a drop of 4.0 points. All 18 errors are Healthy ↔ Heavy Load mix-ups (15 Healthy
+  predicted as Heavy Load, 3 the other way round). Faulty is still detected perfectly.
+- Its errors lean towards flagging healthy motors as heavily loaded.
 
-### ANN (MLP)
+### LSTM
 - **Without noise: 100%,** with zero misclassifications.
-- **With noise: 95.78%.** Noise causes the largest drop of the three models here (📉 4.22 points). The 19 errors
-  are spread evenly between Healthy ➡️ Heavy Load (10) and Heavy Load ➡️ Healthy (9).
-- Background noise raises the loudness floor, so the Healthy and Heavy Load clusters overlap. A small MLP can't
-  fully separate that overlap.
+- **With noise: 96.67%,** a drop of 3.33 points and joint-best with the 1D-CNN. The 15 errors are 11 Healthy → Heavy
+  Load and 4 Heavy Load → Healthy.
+- The LSTM reads the three features one after another (Loudness → Sharpness → Roughness), so its gates can weigh
+  each feature against the ones before it. This helps where noise raises the loudness floor and the Healthy and
+  Heavy Load clusters overlap.
 
 ### 1D-CNN
 - **Without noise: 100%.**
-- **With noise: 97.11%,** the most robust model on noisy OpenSource data. Its drop is only 2.89 points, with 13
-  errors (8 Healthy ➡️ Heavy Load, 5 Heavy Load ➡️ Healthy).
-- A likely reason is that its convolution filters learn combinations of neighbouring features
-  (Loudness + Sharpness, Sharpness + Fluctuation, and so on), which helps separate the overlapping noisy classes.
+- **With noise: 96.67%,** tied with the LSTM. Its 15 errors are 12 Healthy → Heavy Load and 3 Heavy Load → Healthy.
+- Its convolution filters learn combinations of neighbouring features (Loudness + Sharpness, Sharpness +
+  Roughness), which helps separate the overlapping noisy classes.
+
+### Logistic / Softmax Regression (linear baseline)
+- **Without noise: 100%. With noise: 95.33%** (21 Healthy ↔ Heavy Load errors), the weakest of the four models.
 
 ## Two-Wheeler dataset (2 classes: Healthy, Faulty)
 
 ### SVM (RBF kernel)
-- **Without noise: 100%.**
-- **With noise: 99.00%,** a small drop of 1.0 point (3 of 300 samples: 2 Faulty missed, 1 Healthy flagged).
-- It is the only one of the three models affected by noise on this dataset. Some faulty samples fall close to
-  the healthy cluster when noise is present.
+- **Without noise: 99.00%** (3 faulty windows predicted as healthy).
+- **With noise: 98.67%,** a small drop of 0.33 points (4 of 300 samples: 2 Faulty missed, 2 Healthy flagged).
 
-### ANN (MLP)
-- **Without noise: 100%. With noise: 100%.** Noise has **no effect** on accuracy ✅
-- Healthy and faulty two-wheeler sounds differ strongly in Loudness and Sharpness, and the non-linear MLP still
-  separates them perfectly after noise is added.
+### LSTM
+- **Without noise: 99.33%** (2 faulty windows missed). **With noise: 99.67%** (1 faulty window missed).
+- Noise has **no harmful effect** here. Healthy and faulty two-wheeler sounds differ strongly in Loudness and
+  Sharpness, and the LSTM still separates them after noise is added.
 
 ### 1D-CNN
-- **Without noise: 100%. With noise: 100%.** Noise has **no effect** ✅
-- Like the ANN, it is completely robust to background noise on this dataset, and it reaches its best weights in
-  fewer epochs (24 noisy / 78 clean).
+- **Without noise: 99.67%. With noise: 99.67%.** Noise has **no effect** on accuracy.
+- It reaches its best weights early (35 epochs noisy, 49 clean). The LSTM needs 53 and 182 epochs.
+
+### Logistic / Softmax Regression (linear baseline)
+- **Without noise: 99.33%. With noise: 93.33%.** A linear boundary misses 18 noisy faulty windows. This is the
+  largest drop of any model on this dataset, and it shows that the noisy two-wheeler data needs a non-linear model.
 
 ## Overall comparison
-- **Noise hurts the 3-class OpenSource task much more** (📉 2.9 to 4.2 points) than the 2-class Two-Wheeler task
-  (📉 0 to 1 point). Noise only blurs the *Healthy vs. Heavy Load* boundary; *Faulty* is never confused with
-  anything in either dataset.
-- 🏆 **Most robust model: 1D-CNN.** It has the highest noisy-data accuracy in both datasets (97.11% and 100%).
-- **Without background noise, all three models reach 100%** on both datasets.
+- **Noise hurts the 3-class OpenSource task more** (−3.3 to −4.7 points across all models) than the 2-class
+  Two-Wheeler task, where the non-linear models move by only −0.3 to +0.3 points. Noise mainly blurs the *Healthy vs. Heavy Load* boundary. *Faulty* is
+  never confused with *Heavy Load* in either dataset.
+- **Most robust models: LSTM and 1D-CNN.** Both reach the highest noisy-data accuracy on both datasets (96.67% and
+  99.67%). The 1D-CNN is one test window ahead on clean Two-Wheeler data, and it is about three times smaller
+  (≈4.9 k against ≈14.4 k parameters).
+- **Without background noise,** all models reach 100% on OpenSource and 99.0–99.67% on Two-Wheeler.

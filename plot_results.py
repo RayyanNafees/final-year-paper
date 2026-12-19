@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent
 MODELS = {
     "Logistic / Softmax Regression": ("logistic_regression", "Logistic / Softmax\nRegression"),
     "SVM (RBF kernel)": ("svm", "SVM (RBF)"),
-    "ANN (MLP)": ("ann", "ANN (MLP)"),
+    "LSTM": ("lstm", "LSTM"),
     "1D-CNN": ("cnn1d", "1D-CNN"),
 }
 DATASETS = {"OpenSource": "OpenSource (standalone motor)", "TwoWheeler": "Two-Wheeler"}

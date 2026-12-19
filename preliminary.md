@@ -41,7 +41,9 @@ psychoacoustic features were calculated for every window with the Audio Toolbox 
 - **Fluctuation strength** (vacil): slow amplitude modulation of the sound, around 4 Hz.
 - **Roughness** (asper): fast amplitude modulation of the sound, around 70 Hz.
 
-Each window became one row of a CSV file, and the condition label was taken from the name of the recording. Because
+Each window became one row of a CSV file, and the condition label was taken from the name of the recording. The
+final feature files used for model training contain three of these features: loudness, sharpness and roughness.
+Fluctuation strength was left out of them, so all results below are based on three features. Because
 smartphone microphones are not calibrated sound level meters, the feature values are treated as relative. They are
 compared only within one setup, never between setups.
 
@@ -73,36 +75,36 @@ into 70% for training, 15% for validation and 15% for testing, as planned in Sec
 once, for the final evaluation. All choices about scaling, stopping and model settings were made on the training and
 validation parts.
 
-The raw features had very different scales and shapes. Loudness lay roughly between 17 and 60, while fluctuation
-strength ranged from about 1e-9 to 1e-2. Fluctuation strength was also extremely right-skewed (skewness 5.6 to 20.3),
-and roughness was moderately right-skewed (skewness 0.8 to 1.5). Two numerical steps were therefore applied:
+The raw features had very different scales and shapes. Loudness lay roughly between 17 and 76, sharpness between
+about 1.1 and 2.7, and roughness was small (around 0.008 to 0.37) and moderately right-skewed (skewness 0.8 to 1.5). Two
+numerical steps were therefore applied:
 
-1. **Logarithmic transform.** Fluctuation strength and roughness are always positive, so they were replaced by their
-   base-10 logarithm. This compresses values that span several orders of magnitude and stops a few large values from
+1. **Logarithmic transform.** Roughness is always positive, so it was replaced by its base-10 logarithm. This compresses values that span several orders of magnitude and stops a few large values from
    dominating the feature.
 2. **Z-score standardisation.** Every feature was shifted to zero mean and scaled to unit variance. The mean and
    standard deviation were computed from the training part only and then applied unchanged to the validation and
    test parts, so that no information from the test data leaked into training.
 
-To check that these steps were worthwhile, the ANN was trained on the same splits with three versions of the data
-(Table 4). Without any scaling, the validation loss was highest and the test accuracy was lowest in the two-wheeler
-cases. Standardisation reduced the validation loss in every case. Adding the logarithmic transform lowered it further
-in the noisy cases, and kept it at or near zero in the cases without noise. The test accuracy of the two scaled
-versions differed by at most three of 450 test windows. The logarithmic transform was kept because it gave the lowest
-validation loss.
+To check that these steps were worthwhile, the LSTM was trained on the same splits with three versions of the data
+(Table 4). Without any scaling, the validation loss was highest in every case except A1, and the test accuracy was
+lowest in both noisy cases (94.7% and 97.7%). Standardisation reduced the validation loss in every case and raised
+the noisy accuracies to 96.2% and 99.7%. Adding the logarithmic transform lowered the validation loss further in
+cases A2 and B1 and gave the best accuracy in case A2. The two scaled versions differed in test accuracy by at most two
+test windows. The logarithmic transform was kept because it gave the lowest validation loss in three of the four
+cases.
 
-Table 4. Effect of normalisation on the ANN (best validation loss / test accuracy)
+Table 4. Effect of normalisation on the LSTM (best validation loss / test accuracy)
 
 | Normalisation | A1 (without noise) | A2 (with noise) | B1 (without noise) | B2 (with noise) |
 |---|---|---|---|---|
-| None (raw features) | 0.0004 / 100% | 0.103 / 95.6% | 0.027 / 99.0% | 0.142 / 96.3% |
-| Standardisation only | 0.0000 / 100% | 0.071 / 96.4% | 0.0001 / 100% | 0.032 / 100% |
-| Log transform + standardisation | 0.0000 / 100% | 0.068 / 95.8% | 0.0000 / 100% | 0.023 / 100% |
+| None (raw features) | 0.0000 / 100% | 0.118 / 94.7% | 0.025 / 99.7% | 0.084 / 97.7% |
+| Standardisation only | 0.0000 / 100% | 0.074 / 96.2% | 0.0006 / 99.7% | 0.042 / 99.7% |
+| Log transform + standardisation | 0.0000 / 100% | 0.073 / 96.7% | 0.0000 / 99.3% | 0.053 / 99.7% |
 
 ## 4.4 Model training
 
 The three models of Section 3.5 were trained separately on each of the four cases, giving twelve trained models. They
-were implemented in Python with scikit-learn (SVM) and PyTorch (ANN and 1D-CNN). The two-class cases (Setup B) used a
+were implemented in Python with scikit-learn (SVM) and PyTorch (LSTM and 1D-CNN). The two-class cases (Setup B) used a
 single sigmoid output with binary cross-entropy loss. The three-class cases (Setup A) used a softmax output with
 categorical cross-entropy loss.
 
@@ -110,17 +112,22 @@ categorical cross-entropy loss.
   components, and a linear SVM (hinge loss) was trained on top by stochastic gradient descent for 100 epochs. This made
   it possible to record the loss after every epoch. The kernel width (gamma, from 0.1, 0.5 and 1.0) and the
   regularisation strength (alpha, from 0.0001 and 0.001) were chosen by validation accuracy. The selected values were
-  gamma = 0.1 and alpha = 0.0001 in three cases, and gamma = 0.5 in case B2. The three-class cases used a one-vs-rest
+  gamma = 0.1 and alpha = 0.0001 for the standalone motor (A1, A2), and gamma = 1.0 and alpha = 0.0001 for the
+  two-wheeler (B1, B2). The three-class cases used a one-vs-rest
   scheme.
-- **ANN:** a fully connected network with two hidden layers of 32 and 16 neurons, ReLU activations and a dropout of
-  0.1 (about 700 trainable parameters).
-- **1D-CNN:** the four features of a window were treated as a short one-channel sequence [14]. Two 1D convolution
+- **LSTM:** a long short-term memory network that reads the three features of a window as a sequence of three steps
+  (loudness, then sharpness, then roughness). Each value is first mapped to an 8-dimensional vector by a shared
+  linear layer. Two stacked LSTM layers with 32 hidden units (dropout 0.1 between them) process the sequence, and
+  the hidden state after the last step feeds a dense layer of 16 neurons with ReLU and a dropout of 0.1 (about
+  14 400 trainable parameters).
+- **1D-CNN:** the three features of a window were treated as a short one-channel sequence [14]. Two 1D convolution
   layers (16 and 32 filters, kernel size 3), each followed by batch normalisation and ReLU, fed a dense layer of 32
-  neurons with a dropout of 0.2 (about 6000 trainable parameters).
+  neurons with a dropout of 0.2 (about 4900 trainable parameters).
 
-The ANN and 1D-CNN were trained with the AdamW optimiser:
+The LSTM and 1D-CNN were trained with the AdamW optimiser:
 
-- **Optimiser settings:** learning rate 0.001, weight decay 0.0001 and mini-batches of 64 windows.
+- **Optimiser settings:** learning rate 0.003 (LSTM) or 0.001 (1D-CNN), weight decay 0.0001 and mini-batches of 64
+  windows.
 - **Learning-rate schedule:** the learning rate was halved whenever the validation loss had not improved for 10
   epochs.
 - **Early stopping:** training stopped when the validation loss had not improved for 30 epochs (at most 300 epochs),
@@ -140,47 +147,50 @@ Table 5. Test accuracy of the three models
 
 | Model | A1: Standalone, without noise | A2: Standalone, with noise | B1: Two-wheeler, without noise | B2: Two-wheeler, with noise |
 |---|---|---|---|---|
-| SVM | 100% | 96.00% | 100% | 99.00% |
-| ANN | 100% | 95.78% | 100% | 100% |
-| 1D-CNN | 100% | **97.11%** | 100% | **100%** |
+| SVM | 100% | 96.00% | 99.00% | 98.67% |
+| LSTM | 100% | **96.67%** | 99.33% | **99.67%** |
+| 1D-CNN | 100% | **96.67%** | **99.67%** | **99.67%** |
 
-![Fig. 1](outputs/accuracy_comparison.png)
+![Fig. 1](charts/accuracy_comparison.png)
 
 Fig. 1. Test accuracy with and without background noise for the standalone motor (left) and the two-wheeler (right).
 
-![Fig. 2](outputs/svm_confusion_matrices.png)
+![Fig. 2](charts/svm_confusion_matrices.png)
 
 Fig. 2. Confusion matrices of the SVM for the four cases.
 
-![Fig. 3](outputs/ann_confusion_matrices.png)
+![Fig. 3](charts/lstm_confusion_matrices.png)
 
-Fig. 3. Confusion matrices of the ANN for the four cases.
+Fig. 3. Confusion matrices of the LSTM for the four cases.
 
-![Fig. 4](outputs/cnn1d_confusion_matrices.png)
+![Fig. 4](charts/cnn1d_confusion_matrices.png)
 
 Fig. 4. Confusion matrices of the 1D-CNN for the four cases.
 
-![Fig. 5](outputs/cnn1d_loss_curves.png)
+![Fig. 5](charts/lstm_loss_curves.png)
 
-Fig. 5. Training and validation loss of the 1D-CNN for the four cases. The dashed line marks the epoch whose weights
+Fig. 5. Training and validation loss of the LSTM for the four cases. The dashed line marks the epoch whose weights
 were kept.
 
-**Without background noise (cases A1 and B1),** all three models classified every test window correctly in both
-setups. With clean recordings, the four psychoacoustic features separated the conditions completely.
+**Without background noise (cases A1 and B1),** all three models classified every test window of the standalone
+motor correctly. On the two-wheeler, between one and three of the 300 test windows were wrong (SVM 3, LSTM 2,
+1D-CNN 1), and every one of them was a faulty window classified as healthy. These are the faulty windows whose
+loudness falls in the healthy range, as the large spread of the faulty class in Table 3 suggests.
 
-**With background noise in the standalone setup (case A2),** accuracy fell to between 95.78% and 97.11%. All errors
+**With background noise in the standalone setup (case A2),** accuracy fell to between 96.00% and 96.67%. All errors
 were confusions between the healthy and the heavy-load condition:
 
-- SVM: 18 errors out of 300 healthy and heavy-load test windows.
-- ANN: 19 errors.
-- 1D-CNN: 13 errors.
+- SVM: 18 errors out of 300 healthy and heavy-load test windows (15 healthy → heavy load, 3 the other way).
+- LSTM: 15 errors (11 healthy → heavy load, 4 the other way).
+- 1D-CNN: 15 errors (12 healthy → heavy load, 3 the other way).
 
 None of the models ever confused the faulty motor with another condition. The traffic noise raised the loudness of all
 recordings, and the loudness gap between the healthy and heavy-load conditions shrank from 7.6 to 4.0, which is
 comparable to the spread within each class. The two classes therefore overlapped in feature space.
 
-**With background noise in the two-wheeler (case B2),** the ANN and the 1D-CNN still reached 100%. The SVM made three
-errors out of 300: two faulty windows were classified as healthy, and one healthy window as faulty.
+**With background noise in the two-wheeler (case B2),** the LSTM and the 1D-CNN reached 99.67%: each missed one faulty
+window. The SVM made four errors out of 300: two faulty windows were classified as healthy, and two healthy windows as
+faulty.
 
 ## 4.6 Discussion
 
@@ -191,9 +201,10 @@ The preliminary study supports three conclusions for the main work:
 2. **Background noise mainly affects the operating-condition (load) information, not the fault information.** The drop
    in accuracy under noise came entirely from healthy and heavy-load windows being mixed up. Fault detection itself
    was not affected in the standalone setup.
-3. **The 1D-CNN was the most robust model.** It had the highest accuracy in the noisy standalone case and 100% in all
-   other cases. It also converged fastest, reaching its best validation loss within 24 to 78 epochs. The ANN and the
-   SVM followed closely, with the SVM the only model to make errors in the noisy two-wheeler case.
+3. **The LSTM and the 1D-CNN were the most robust models.** They had the same, highest accuracy in both noisy cases
+   (96.67% and 99.67%). The 1D-CNN was one test window better on the clean two-wheeler data, converged faster (best
+   validation loss within 35 to 49 epochs, against 35 to 182 for the LSTM) and has about a third of the LSTM's
+   parameters. The SVM followed closely, and it made the most errors of the three in both two-wheeler cases.
 
 The preliminary study also has limitations, which the main experiments are designed to address:
 

@@ -1,8 +1,8 @@
 """Clustered bar chart of test accuracy: noisy vs. without-noise, per model and dataset.
 
-Reads ``outputs/metrics.json`` (written by ``train.py``) and saves
-``outputs/accuracy_comparison.png``: OpenSource on the left, TwoWheeler on the right, with
-one cluster per model (SVM, ANN, 1D-CNN) and two bars per cluster (noisy / without noise).
+Reads ``charts/metrics.json`` (written by ``train.py``) and saves
+``charts/accuracy_comparison.png``: OpenSource on the left, TwoWheeler on the right, with
+one cluster per model (SVM, LSTM, 1D-CNN) and two bars per cluster (noisy / without noise).
 
 Run with:  uv run plot_accuracy.py
 """
@@ -17,11 +17,11 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Patch
 
 ROOT = Path(__file__).resolve().parent
-METRICS = ROOT / "outputs" / "metrics.json"
-OUT = ROOT / "outputs" / "accuracy_comparison.png"
+METRICS = ROOT / "charts" / "metrics.json"
+OUT = ROOT / "charts" / "accuracy_comparison.png"
 
 # metrics.json model key -> short label on the x-axis (Logistic / Softmax is left out).
-MODELS = {"SVM (RBF kernel)": "SVM", "ANN (MLP)": "ANN", "1D-CNN": "1D-CNN"}
+MODELS = {"SVM (RBF kernel)": "SVM", "LSTM": "LSTM", "1D-CNN": "1D-CNN"}
 DATASETS = {"OpenSource": "OpenSource", "TwoWheeler": "Two-Wheeler"}
 NOISY_COLOR = "#0b3d7a"  # dark navy bar
 CLEAN_COLOR = "#e3edf9"  # light bar with navy outline

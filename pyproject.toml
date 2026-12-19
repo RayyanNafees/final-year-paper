@@ -1,7 +1,7 @@
 [project]
 name = "bldc-fault-detection"
 version = "0.1.0"
-description = "Healthy vs. faulty BLDC motor classification from psychoacoustic features (LogReg, SVM, ANN, 1D-CNN)"
+description = "Healthy vs. faulty BLDC motor classification from psychoacoustic features (LogReg, SVM, LSTM, 1D-CNN)"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
