@@ -87,8 +87,13 @@ def paired_bars(
     fig.savefig(path, dpi=200)
 
 
-def confusion_image(title: str, cm: list[list[int]], classes: list[str], path: Path) -> None:
-    """Counts with the row percentage underneath (share of each actual class)."""
+def confusion_image(
+    model: str, title: str, cm: list[list[int]], classes: list[str], path: Path
+) -> None:
+    """Counts with the row percentage underneath (share of each actual class).
+
+    The model name is the bold heading of the figure, so every image says which model it shows.
+    """
     counts = np.array(cm)
     row_pct = 100 * counts / counts.sum(axis=1, keepdims=True)
     annot = np.array(
@@ -115,6 +120,7 @@ def confusion_image(title: str, cm: list[list[int]], classes: list[str], path: P
     ax.set_ylabel("Actual class", fontsize=10)
     ax.tick_params(axis="y", rotation=0)
     ax.set_title(title, fontsize=11)
+    fig.suptitle(f"Model: {model}", fontsize=15, fontweight="bold")
     fig.savefig(path, dpi=200)
 
 
@@ -135,12 +141,9 @@ def main() -> None:
             for noise, (noise_key, noise_title) in NOISE.items():
                 m = metrics[model][f"{dataset} - {noise}"]
                 acc = 100 * float(str(m["accuracy"]))
-                title = (
-                    f"{model_label.replace(chr(10), ' ')}\n{dataset_title}, {noise_title.lower()}"
-                    f"\nAccuracy {acc:.2f}%"
-                )
+                title = f"{dataset_title}, {noise_title.lower()}\nAccuracy {acc:.2f}%"
                 path = cm_dir / f"{model_key}__{dataset.lower()}__{noise_key}.png"
-                confusion_image(title, m["confusion_matrix"], list(m["classes"]), path)  # type: ignore[arg-type]
+                confusion_image(model, title, m["confusion_matrix"], list(m["classes"]), path)  # type: ignore[arg-type]
                 saved.append(path)
 
     for dataset, dataset_title in DATASETS.items():

@@ -466,7 +466,9 @@ def plot_loss_curves(spec: ModelSpec, results: dict[str, CaseResult], path: Path
         ax.set_ylabel(spec.loss_name(n))
         ax.grid(alpha=0.3)
         ax.legend()
-    fig.suptitle(f"{spec.title}: training & validation loss per epoch", fontsize=15)
+    fig.suptitle(
+        f"Model: {spec.title}\ntraining & validation loss per epoch", fontsize=16, fontweight="bold"
+    )
     fig.savefig(path, dpi=150)
 
 
@@ -491,7 +493,11 @@ def plot_confusion_matrices(spec: ModelSpec, results: dict[str, CaseResult], pat
         ax.set_title(f"{case}\naccuracy {acc:.2%}")
         ax.set_xlabel("Predicted")
         ax.set_ylabel("Actual")
-    fig.suptitle(f"{spec.title}: confusion matrices on each held-out test set", fontsize=15)
+    fig.suptitle(
+        f"Model: {spec.title}\nconfusion matrices on each held-out test set",
+        fontsize=16,
+        fontweight="bold",
+    )
     fig.savefig(path, dpi=150)
 
 
